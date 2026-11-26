@@ -1,0 +1,12 @@
+tensorflow
+fastapi
+uvicorn
+python-multipart
+numpy
+pillow
+matplotlib
+seaborn
+scikit-learn
+pandas
+requests
+pywebview

@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickDraw with AI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="header">
+        <h1>QuickDraw <span>with AI</span></h1>
+        <p>You draw, AI predicts.</p>
+    </header>
+
+    <main class="container">
+
+    <section class="drawing-section">
+        <div class="section-heading">
+            <h2>Drawing Canvas</h2>
+            <p>Draw anything inside the canvas</p>
+        </div>
+
+        <div class="canvas-wrapper">
+            <video id="cameraVideo"  autoplay playsinline></video>
+            <canvas id="drawingCanvas" ></canvas>
+            <canvas id="handCanvas"></canvas>
+            <div id="fingerCursor"></div>
+        </div>
+
+        <div class="actions">
+            <button id="clearBtn" class="clear-btn">Clear</button>
+            <button id="toggleCameraBtn" class="clear-btn">Camera Mode</button>
+            <button id="predictBtn" class="predict-btn">Predict</button>
+        </div>
+    </section>
+    <section class="result-section">
+        <h2>Prediction Result</h2>
+
+        <div class="result-card">
+            <p>AI Prediction</p>
+
+            <h2 id="prediction"></h2>
+
+            <div class="confidence">
+                <span>Confidence</span>
+                <span id="confidence">0%</span>
+            </div>
+
+            <div class="confidence-bar">
+                <div id="confidenceBar"></div>
+            </div>
+
+            <!-- Top Predictions -->
+            <div class="top-predictions">
+                <h3>Top Predictions</h3>
+
+                <div id="topPredictions">
+                    <!-- JavaScript sẽ thêm kết quả ở đây -->
+                </div>
+            </div>
+        </div>
+
+        <div class="model-info">
+            <button id="get-model-info" class="predict-btn get-info">Get model info</button>
+        </div>
+        </section>
+
+        <div id="modelModal" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Model Information</h2>
+                    <button id="closeModalBtn" class="close-btn">&times;</button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">Model</span>
+                            <span class="info-value" id="infoModel">Loading...</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Framework</span>
+                            <span class="info-value" id="infoFramework">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Input Shape</span>
+                            <span class="info-value" id="infoInputShape">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Number of Classes</span>
+                            <span class="info-value" id="infoNumClasses">-</span>
+                        </div>
+                    </div>
+
+                    <div class="classes-section">
+                        <h3>Supported Classes</h3>
+                        <div class="class-tags" id="infoClasses"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>QuickDraw AI - Deep Learning Image Classification</p>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
