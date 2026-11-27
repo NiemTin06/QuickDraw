@@ -28,16 +28,24 @@ Markdown
 QuickDraw/
 ├── backend/              # API FastAPI (/predict, /model/info) & serve static files
 ├── frontend/             # Giao diện web (index.html, style.css, script.js)
-├── models/               # Mô hình đã huấn luyện (quickdraw_cnn.keras)
-├── results/              # Biểu đồ quá trình huấn luyện & Confusion Matrix
-├── download_data.py      # Script tải bộ dữ liệu .npy từ Google Quick, Draw!
-├── train.py              # Script huấn luyện mô hình CNN
-├── evaluate.py           # Đánh giá mô hình và xuất ma trận nhầm lẫn
-├── plot_history.py       # Vẽ biểu đồ Accuracy / Loss
-├── desktop_app.py        # Chạy ứng dụng dạng cửa sổ Desktop (pywebview)
-└── requirements.txt      # Danh sách thư viện Python
+├── config.py
+├── data/
+├── models/
+├── results/
+│
+├── ml/
+│   ├── __init__.py
+│   ├── download_dataset.py
+│   ├── load_dataset.py
+│   ├── divide_dataset.py
+│   ├── train.py
+│   ├── load_model.py
+│   └── evaluate.py
+│
+├── .venv/
+├── requirements.txt
+└── README.md
 ```
-
 🚀 Cài đặt và khởi chạy
 Yêu cầu: Máy đã cài đặt Python 3.10+ và Git.
 
@@ -62,7 +70,7 @@ pip install -r requirements.txt
 
 2. Chạy ứng dụng
 
-    Cách 1: Chạy trên trình duyệt Web
+Cách 1: Chạy trên trình duyệt Web
 
 ```
 uvicorn backend.main:app --host 127.0.0.1 --port 8000
@@ -83,12 +91,10 @@ Mô hình đã được huấn luyện sẵn trong models/quickdraw_cnn.keras. N
 ```
 Bash
 # 1. Tải tập dữ liệu .npy vào thư mục data/
-python download_data.py
+python -m ml.train
 
-# 2. Huấn luyện mô hình CNN
-python train.py
 
 # 3. Đánh giá và vẽ biểu đồ
-python evaluate.py
-python plot_history.py
+python -m ml.evaluate
+python -m ml.plot_history
 ```
