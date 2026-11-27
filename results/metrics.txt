@@ -1,5 +1,5 @@
 ========== MODEL EVALUATION ==========
-Accuracy  : 92.84%
-Precision : 92.79%
-Recall    : 92.84%
-F1-score  : 92.79%
+Accuracy  : 94.39%
+Precisdiction : 94.40%
+Recall    : 94.39%
+F1-score  : 94.39%

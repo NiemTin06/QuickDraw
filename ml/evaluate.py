@@ -1,11 +1,12 @@
 
 import numpy as np
-import tensorflow as tf
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-from pathlib import Path
-from sklearn.model_selection import train_test_split
+from ml.divide_dataset import divide_dataset
+from ml.download_dataset import download_datasets
+from ml.load_dataset import load_dataset
+from ml.load_model import load_model
 
 from sklearn.metrics import (
     accuracy_score,
@@ -15,209 +16,144 @@ from sklearn.metrics import (
     classification_report,
     confusion_matrix
 )
+from config import classes, DATA_DIR, METRICS_PATH, CLASSIFICATION_REPORT, CONFUSION_PATH, CONFUSION_NORMALIZED_PATH
 
-classes = [
-    'cat', 'dog', 'bird',
-    'car', 'bus', 'bicycle',
-    'apple', 'banana', 'pizza',
-    'house', 'chair', 'clock',
-    'sun', 'tree', 'flower'
-]
-
-max_items = 10000
+max_items = 50000
 batch_size = 64
 
-MODEL_PATH = Path("../models/quickdraw_cnn.keras")
-RESULTS_DIR = Path("../results")
+def metric(y_test, y_pred):
+    accuracy: float | int = accuracy_score(y_test, y_pred)
+    precision = precision_score(y_test, y_pred, average="macro", zero_division=0)
+    recall = recall_score(y_test, y_pred, average="macro", zero_division=0)
+    f1 = f1_score(y_test, y_pred, average="macro", zero_division=0)
+    print("\n========== MODEL EVALUATION ==========")
+    print(f"Accuracy  : {accuracy * 100:.2f}%")
+    print(f"Precision : {precision * 100:.2f}%")
+    print(f"Recall    : {recall * 100:.2f}%")
+    print(f"F1-score  : {f1 * 100:.2f}%")
+    with open(METRICS_PATH, "w", encoding="utf-8") as f:
+        f.write("========== MODEL EVALUATION ==========\n")
+        f.write(f"Accuracy  : {accuracy * 100:.2f}%\n")
+        f.write(f"Precisdiction : {precision * 100:.2f}%\n")
+        f.write(f"Recall    : {recall * 100:.2f}%\n")
+        f.write(f"F1-score  : {f1 * 100:.2f}%\n")
 
-RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-
-
-print("\n========== LOADING DATASET ==========")
-
-X = []
-y = []
-
-for idx, c in enumerate(classes):
-
-    file_path = Path("../data") / f"{c}.npy"
-
-    if not file_path.exists():
-        raise FileNotFoundError(f"Không tìm thấy: {file_path}")
-
-    data = np.load(file_path)
-
-    if len(data) < max_items:
-        raise ValueError(
-            f"{c}.npy chỉ có {len(data)} ảnh. "
-            f"Cần ít nhất {max_items} ảnh."
-        )
-
-    data = data[:max_items]
-
-    X.append(data)
-    y.append(np.full(len(data), idx))
-
-    print(f"Loaded {c}: {len(data)} images")
-
-# Gộp dữ liệu
-X = np.concatenate(X, axis=0).astype("float32") / 255.0
-X = X.reshape(-1, 28, 28, 1)
-
-y = np.concatenate(y, axis=0)
-
-print("\nTotal images:", len(X))
-print("Total classes:", len(classes))
-
-
-print("\n========== SPLITTING DATASET ==========")
-
-X_train, X_temp, y_train, y_temp = train_test_split(
-    X,
-    y,
-    test_size=0.2,
-    random_state=42,
-    stratify=y
-)
-
-X_val, X_test, y_val, y_test = train_test_split(
-    X_temp,
-    y_temp,
-    test_size=0.5,
-    random_state=42,
-    stratify=y_temp
-)
-
-print("Train:", len(X_train))
-print("Validation:", len(X_val))
-print("Test:", len(X_test))
-
-
-print("\n========== LOADING MODEL ==========")
-
-if not MODEL_PATH.exists():
-    raise FileNotFoundError(
-        f"Không tìm thấy model: {MODEL_PATH}"
+def get_classification_report(y_test, y_pred):
+    report_data = classification_report(
+        y_test,
+        y_pred,
+        labels=np.arange(len(classes)),
+        target_names=classes,
+        output_dict=True,
+        zero_division=0
     )
 
-model = tf.keras.models.load_model(MODEL_PATH)
+    sorted_indices = sorted(
+        range(len(classes)),
+        key=lambda i: report_data[classes[i]]["f1-score"],
+        reverse=True
+    )
 
-print("Model loaded successfully!")
-model.summary()
+    sorted_classes = [classes[i] for i in sorted_indices]
 
+    report = classification_report(
+        y_test,
+        y_pred,
+        labels=sorted_indices,
+        target_names=sorted_classes,
+        digits=4,
+        zero_division=0
+    )
 
-print("\n========== PREDICTING ==========")
-y_pred_prob = model.predict(
-    X_test,
-    batch_size=batch_size,
-    verbose=1
-)
-y_pred = np.argmax(y_pred_prob, axis=1)
+    print(report)
 
+    with open(CLASSIFICATION_REPORT, "w", encoding="utf-8") as f:
+        f.write(report)
 
-accuracy = accuracy_score(y_test, y_pred)
-precision = precision_score(y_test, y_pred, average="macro", zero_division=0)
-recall = recall_score(y_test, y_pred, average="macro", zero_division=0)
-f1 = f1_score(y_test, y_pred, average="macro", zero_division=0)
+    return sorted_indices, sorted_classes
 
-print("\n========== MODEL EVALUATION ==========")
+def draw_confusion_matrix(cm, title, store, labels, fmt):
+    plt.figure(figsize=(14, 12))
 
-print(f"Accuracy  : {accuracy * 100:.2f}%")
-print(f"Precision : {precision * 100:.2f}%")
-print(f"Recall    : {recall * 100:.2f}%")
-print(f"F1-score  : {f1 * 100:.2f}%")
+    sns.heatmap(
+        cm,
+        annot=True,
+        fmt=fmt,
+        cmap="Blues",
+        xticklabels=labels,
+        yticklabels=labels
+    )
 
-# Lưu metrics
-with open(RESULTS_DIR / "metrics.txt", "w", encoding="utf-8") as f:
-    f.write("========== MODEL EVALUATION ==========\n")
-    f.write(f"Accuracy  : {accuracy * 100:.2f}%\n")
-    f.write(f"Precision : {precision * 100:.2f}%\n")
-    f.write(f"Recall    : {recall * 100:.2f}%\n")
-    f.write(f"F1-score  : {f1 * 100:.2f}%\n")
+    plt.title(title)
+    plt.xlabel("Predicted Label")
+    plt.ylabel("True Label")
 
-report = classification_report(
-    y_test,
-    y_pred,
-    labels=np.arange(len(classes)),
-    target_names=classes,
-    digits=4,
-    zero_division=0
-)
-print(report)
+    plt.xticks(rotation=45, ha="right")
+    plt.yticks(rotation=0)
 
-with open(RESULTS_DIR / "classification_report.txt", "w",encoding="utf-8") as f:
-    f.write(report)
+    plt.tight_layout()
 
+    plt.savefig(store, dpi=300, bbox_inches="tight")
+    plt.show()
+    plt.close()
 
-cm = confusion_matrix(
-    y_test,
-    y_pred,
-    labels=np.arange(len(classes))
-)
+def evaluate(X, classes, X_train, X_test, y_train, y_test, X_val, y_val, model):
+    print("\nTotal images:", len(X))
+    print("Total classes:", len(classes))
+    print("\n========== SPLITTING DATASET ==========")
+    print("Train:", len(X_train))
+    print("Validation:", len(X_val))
+    print("Test:", len(X_test))
+    model.summary()
+    print("\n========== PREDICTING ==========")
+    y_pred_prob = model.predict(
+        X_test,
+        batch_size=batch_size,
+        verbose=1
+    )
+    y_pred = np.argmax(y_pred_prob, axis=1)
+    # Calculate metrics
+    metric(y_test, y_pred)
 
-plt.figure(figsize=(14, 12))
+    # Classification report
+    sorted_indices, sorted_classes = get_classification_report(
+        y_test, y_pred
+    )
 
-sns.heatmap(
-    cm,
-    annot=True,
-    fmt="d",
-    cmap="Blues",
-    xticklabels=classes,
-    yticklabels=classes
-)
+    cm = confusion_matrix(
+        y_test,
+        y_pred,
+        labels=sorted_indices
+    )
+    row_sums = cm.sum(axis=1, keepdims=True)
 
-plt.title("Confusion Matrix - QuickDraw CNN")
-plt.xlabel("Predicted Label")
-plt.ylabel("True Label")
+    cm_normalized = np.divide(
+        cm.astype("float32"),
+        row_sums,
+        out=np.zeros_like(cm, dtype="float32"),
+        where=row_sums != 0
+    )
 
-plt.xticks(rotation=45, ha="right")
-plt.yticks(rotation=0)
+    draw_confusion_matrix(
+        cm,
+        "Confusion Matrix - QuickDraw CNN",
+        CONFUSION_PATH,
+        sorted_classes,
+        "d"
+    )
 
-plt.tight_layout()
+    # Draw normalized confusion matrix
+    draw_confusion_matrix(
+        cm_normalized,
+        "Normalized Confusion Matrix - QuickDraw CNN",
+        CONFUSION_NORMALIZED_PATH,
+        sorted_classes,
+        ".2f"
+    )
 
-plt.savefig(
-    RESULTS_DIR / "confusion_matrix.png",
-    dpi=300,
-    bbox_inches="tight"
-)
-
-plt.show()
-
-
-cm_normalized = cm.astype("float") / cm.sum(
-    axis=1,
-    keepdims=True
-)
-
-plt.figure(figsize=(14, 12))
-
-sns.heatmap(
-    cm_normalized,
-    annot=True,
-    fmt=".2f",
-    cmap="YlGnBu",
-    xticklabels=classes,
-    yticklabels=classes,
-    vmin=0,
-    vmax=1
-)
-
-plt.title("Normalized Confusion Matrix - QuickDraw CNN")
-plt.xlabel("Predicted Label")
-plt.ylabel("True Label")
-
-plt.xticks(rotation=45, ha="right")
-plt.yticks(rotation=0)
-
-plt.tight_layout()
-
-plt.savefig(
-    RESULTS_DIR / "confusion_matrix_normalized.png",
-    dpi=300,
-    bbox_inches="tight"
-)
-
-plt.show()
-
-print("\n========== EVALUATION COMPLETED ==========")
-print(f"All results saved in: {RESULTS_DIR.resolve()}")
+if __name__ == "__main__":
+    download_datasets(classes, DATA_DIR)
+    X, y = load_dataset()
+    X_train, X_val, X_test, y_train, y_val, y_test = divide_dataset(X, y)
+    model = load_model()
+    evaluate(X,classes, X_train, X_test, y_train, y_test, X_val, y_val, model)

@@ -1,17 +1,8 @@
 import urllib.request
 import os
+from config import BASE_URL
 
-classes = [
-    'cat', 'dog', 'bird', 'fish',
-    'car', 'bus', 'bicycle', 'airplane',
-    'apple', 'banana', 'pizza',
-    'house', 'chair', 'clock', 'umbrella',
-    'sun', 'tree', 'flower', 'star', 'cloud'
-]
-
-BASE_URL = 'https://storage.googleapis.com/quickdraw_dataset/full/numpy_bitmap/'
-
-def download_datasets(classes=classes, data_dir='./data'):
+def download_datasets(classes, data_dir='../data'):
     os.makedirs(data_dir, exist_ok=True)
 
     for c in classes:
@@ -23,6 +14,5 @@ def download_datasets(classes=classes, data_dir='./data'):
             print(f"Skipping {c} dataset...")
     print("Done!")
 
-# Chỉ chạy khi thực thi trực tiếp file này, không chạy khi bị import
 if __name__ == "__main__":
     download_datasets()
