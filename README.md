@@ -3,6 +3,8 @@ Markdown
 
 Ứng dụng nhận diện hình vẽ tay thời gian thực dựa trên bộ dữ liệu **Google Quick, Draw!**, kết hợp mô hình mạng nơ-ron tích chập (**CNN**) xây dựng bằng TensorFlow/Keras và công nghệ theo dõi bàn tay **MediaPipe Hands**.
 
+![img.png](img.png)
+
 ## ✨ Tính năng chính
 * **Vẽ bằng chuột / cảm ứng:** Vẽ trực tiếp trên khung Canvas và nhận kết quả dự đoán Top-K kèm độ tin cậy (confidence) từ AI.
 * **Vẽ bằng cử chỉ tay (Webcam + MediaPipe Hands):**
